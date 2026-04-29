@@ -356,9 +356,6 @@ html, body {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 20px;
-    width: 100%;
-    max-width: 900px;
-    aspect-ratio: 1;
 }
 
 .hole {

@@ -24,21 +24,24 @@ const gameState = {
 // 難易度設定
 const difficultySettings = {
     easy: {
-        fieldSize: 800,
+        fieldWidth: 800,
+        fieldHeight: 600,
         holeSize: 120,
         moleVisibleTime: 2.0,
         minInterval: 2.0,
         maxInterval: 3.5
     },
     normal: {
-        fieldSize: 1200,
+        fieldWidth: 1200,
+        fieldHeight: 800,
         holeSize: 90,
         moleVisibleTime: 1.2,
         minInterval: 1.0,
         maxInterval: 2.5
     },
     hard: {
-        fieldSize: 1800,
+        fieldWidth: 1800,
+        fieldHeight: 900,
         holeSize: 70,
         moleVisibleTime: 0.7,
         minInterval: 0.5,

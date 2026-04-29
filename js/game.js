@@ -18,8 +18,8 @@ function initializeGameField(difficulty) {
     const settings = difficultySettings[difficulty];
 
     // フィールドサイズ設定
-    field.style.width = settings.fieldSize + 'px';
-    field.style.height = settings.fieldSize + 'px';
+    field.style.width = settings.fieldWidth + 'px';
+    field.style.height = settings.fieldHeight + 'px';
     field.innerHTML = '';
 
     // 9個の穴を作成
