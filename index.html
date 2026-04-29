@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>もぐらたたきゲーム</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <!-- モバイルデバイス警告画面 -->
+    <div id="mobileWarning" class="mobile-warning hidden">
+        <div class="mobile-warning-content">
+            <h1>パソコンで遊んでね</h1>
+            <p>このゲームはパソコンでプレイしてください。</p>
+        </div>
+    </div>
+
+    <!-- チュートリアル画面 -->
+    <div id="tutorialScreen" class="screen hidden">
+        <div class="tutorial-container">
+            <h1>もぐらたたきゲームへようこそ！</h1>
+
+            <div class="tutorial-content">
+                <div class="tutorial-section">
+                    <div class="mole-demo brown-mole"></div>
+                    <p>茶色いモグラは<strong>&lt;左クリック&gt;</strong>で退治しよう！</p>
+                </div>
+
+                <div class="tutorial-section">
+                    <div class="mole-demo red-mole"></div>
+                    <p>赤いほっぺのモグラは<strong>&lt;右クリック&gt;</strong>で退治すると高得点！</p>
+                </div>
+
+                <div class="tutorial-warning">
+                    <p>⚠️ 間違えてクリックするとペナルティ</p>
+                </div>
+
+                <div class="tutorial-encouragement">
+                    <p>頑張ってね！</p>
+                </div>
+            </div>
+
+            <div class="tutorial-buttons">
+                <button id="tutorialSkipBtn" class="btn btn-secondary">スキップ</button>
+                <button id="tutorialStartBtn" class="btn btn-primary">ゲーム開始</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 難易度選択画面 -->
+    <div id="difficultyScreen" class="screen hidden">
+        <div class="difficulty-container">
+            <h1>もぐらたたきゲーム</h1>
+            <p class="subtitle">マウスの練習をしよう！</p>
+
+            <div class="difficulty-buttons">
+                <button id="difficultyEasy" class="btn btn-difficulty" data-difficulty="easy">
+                    <span class="difficulty-emoji">🟢</span>
+                    <span class="difficulty-name">かんたん</span>
+                </button>
+                <button id="difficultyNormal" class="btn btn-difficulty" data-difficulty="normal">
+                    <span class="difficulty-emoji">🟡</span>
+                    <span class="difficulty-name">ふつう</span>
+                </button>
+                <button id="difficultyHard" class="btn btn-difficulty" data-difficulty="hard">
+                    <span class="difficulty-emoji">🔴</span>
+                    <span class="difficulty-name">むずかしい</span>
+                </button>
+            </div>
+
+            <button id="optionsBtn" class="btn btn-secondary">オプション</button>
+        </div>
+    </div>
+
+    <!-- ゲーム画面 -->
+    <div id="gameScreen" class="screen hidden">
+        <div class="game-header">
+            <div class="game-info">
+                <div class="score-display">
+                    <span class="label">スコア:</span>
+                    <span id="currentScore" class="value">0</span>
+                </div>
+                <div class="sound-button-container">
+                    <button id="soundToggleBtn" class="btn btn-icon" title="音声ON/OFF">
+                        <span id="soundIcon">🔊</span>
+                    </button>
+                </div>
+                <div class="timer-display">
+                    <span class="label">残り時間:</span>
+                    <span id="timer" class="value">30</span>
+                </div>
+                <button id="pauseBtn" class="btn btn-icon" title="一時停止">⏸️</button>
+            </div>
+        </div>
+
+        <div class="game-container">
+            <div id="gameField" class="game-field"></div>
+        </div>
+    </div>
+
+    <!-- 一時停止画面 -->
+    <div id="pauseOverlay" class="pause-overlay hidden">
+        <div class="pause-content">
+            <h1>一時停止中</h1>
+            <div class="pause-buttons">
+                <button id="resumeBtn" class="btn btn-primary">再開</button>
+                <button id="pauseBackBtn" class="btn btn-secondary">難易度選択に戻る</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- リザルト画面 -->
+    <div id="resultScreen" class="screen hidden">
+        <div class="result-container">
+            <h1>ゲーム終了</h1>
+
+            <div class="result-scores">
+                <div class="current-score">
+                    <span class="label">今回のスコア</span>
+                    <span id="resultScore" class="score-value">0</span>
+                </div>
+
+                <div class="high-score">
+                    <span class="label">ハイスコア</span>
+                    <span id="highScore" class="score-value">0</span>
+                    <span id="newRecordBadge" class="badge hidden">New Record!</span>
+                </div>
+            </div>
+
+            <div class="result-stats">
+                <div class="stat-row">
+                    <span class="stat-label">正解数 / 全クリック</span>
+                    <span id="correctCount" class="stat-value">0 / 0</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">正解率</span>
+                    <span id="accuracy" class="stat-value">0%</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">左クリック成功率</span>
+                    <span id="leftClickRate" class="stat-value">0%</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">右クリック成功率</span>
+                    <span id="rightClickRate" class="stat-value">0%</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">最高コンボ</span>
+                    <span id="maxCombo" class="stat-value">0</span>
+                </div>
+            </div>
+
+            <div class="result-buttons">
+                <button id="replayBtn" class="btn btn-primary">もう一度</button>
+                <button id="resultBackBtn" class="btn btn-secondary">難易度を選ぶ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- オプション画面 -->
+    <div id="optionsScreen" class="screen hidden">
+        <div class="options-container">
+            <h1>オプション</h1>
+
+            <div class="options-content">
+                <div class="option-item">
+                    <label for="soundToggle" class="option-label">音声</label>
+                    <input type="checkbox" id="soundToggle" class="toggle-switch">
+                    <span class="toggle-label">ON / OFF</span>
+                </div>
+
+                <div class="option-item">
+                    <label for="volumeSlider" class="option-label">音量</label>
+                    <input type="range" id="volumeSlider" class="volume-slider" min="0" max="100" value="100">
+                    <span id="volumeValue" class="volume-value">100%</span>
+                </div>
+
+                <div class="option-item">
+                    <button id="retutorialBtn" class="btn btn-secondary">チュートリアルを見る</button>
+                </div>
+
+                <div class="option-item">
+                    <button id="resetScoreBtn" class="btn btn-danger">ハイスコアをリセット</button>
+                </div>
+            </div>
+
+            <button id="optionsBackBtn" class="btn btn-primary">戻る</button>
+        </div>
+    </div>
+
+    <!-- スコアポップアップ用コンテナ -->
+    <div id="popupContainer" class="popup-container"></div>
+
+    <script src="js/main.js"></script>
+    <script src="js/game.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/animation.js"></script>
+</body>
+</html>
