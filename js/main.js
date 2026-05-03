@@ -167,6 +167,8 @@ function initializeUI() {
     document.getElementById('pauseBtn').addEventListener('click', pauseGame);
     document.getElementById('resumeBtn').addEventListener('click', resumeGame);
     document.getElementById('pauseBackBtn').addEventListener('click', () => {
+        gameState.isPaused = false;
+        document.getElementById('pauseOverlay').classList.add('hidden');
         stopGame();
         cleanupGameLogic();
         showScreen('difficulty');
@@ -251,12 +253,15 @@ function pauseGame() {
         gameState.isPaused = true;
         document.getElementById('pauseOverlay').classList.remove('hidden');
         stopMoleSpawning();
+        stopGameTimer();
     }
 }
 
 function resumeGame() {
+    if (gameState.currentScreen !== 'game') return;
     gameState.isPaused = false;
     document.getElementById('pauseOverlay').classList.add('hidden');
+    startGameTimer();
     startMoleSpawning();
 }
 

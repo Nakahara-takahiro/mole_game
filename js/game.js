@@ -65,8 +65,12 @@ function handleMouseDown(event) {
         }
     }
 
-    // 空振りペナルティ
-    if (!hitMole) {
+    // 空振りペナルティ（ゲームフィールド内のクリックのみ対象）
+    const gameField = document.getElementById('gameField');
+    const fieldRect = gameField.getBoundingClientRect();
+    const insideField = event.clientX >= fieldRect.left && event.clientX <= fieldRect.right &&
+                        event.clientY >= fieldRect.top && event.clientY <= fieldRect.bottom;
+    if (!hitMole && insideField) {
         gameState.stats.totalClicks++;
         if (event.button === 0) gameState.stats.leftClicks++;
         if (event.button === 2) gameState.stats.rightClicks++;
@@ -104,10 +108,13 @@ function spawnOneMole() {
     const mole = document.createElement('div');
     mole.className = 'mole appearing';
 
-    // 20%の確率で赤いモグラ
+    // 20%の確率で特別色モグラ
     if (Math.random() < 0.2) {
         mole.classList.add('red-mole');
         mole.dataset.type = 'red';
+        const glasses = document.createElement('div');
+        glasses.className = 'mole-glasses';
+        mole.appendChild(glasses);
     } else {
         mole.dataset.type = 'brown';
     }
@@ -267,8 +274,6 @@ function stopMoleSpawning() {
 
 // ゲームタイマー
 function startGameTimer() {
-    gameState.timeLeft = 30;
-
     gameLogic.gameTimerInterval = setInterval(() => {
         gameState.timeLeft--;
         document.getElementById('timer').textContent = gameState.timeLeft;
