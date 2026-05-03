@@ -172,6 +172,7 @@ function handleMoleClick(event, entry) {
             points = 40;
             isCorrect = true;
             gameState.stats.rightCorrect++;
+            showExplosion(event.clientX, event.clientY);
         } else {
             points = -5;
             gameState.stats.currentCombo = 0;
@@ -188,13 +189,18 @@ function handleMoleClick(event, entry) {
         if (gameState.stats.currentCombo === 10) {
             points += 50;
             showComboDisplay('Great Combo!!');
+            if (moleType === 'red') playSound('explosion');
             playSound('bonus');
         } else if (gameState.stats.currentCombo >= 5) {
             showComboDisplay('Combo!');
-            playSound('success');
+            if (moleType === 'red') {
+                playSound('explosion');
+            } else {
+                playSound('success');
+            }
         } else {
             if (moleType === 'red') {
-                playSound('highscore');
+                playSound('explosion');
             } else {
                 playSound('success');
             }
@@ -302,6 +308,36 @@ function showScorePopup(x, y, points) {
     setTimeout(() => popup.remove(), 1500);
 }
 
+// 爆発エフェクト表示
+function showExplosion(x, y) {
+    const explosion = document.createElement('div');
+    explosion.className = 'explosion';
+    explosion.style.left = x + 'px';
+    explosion.style.top = y + 'px';
+    document.getElementById('popupContainer').appendChild(explosion);
+
+    // パーティクル生成
+    for (let i = 0; i < 16; i++) {
+        const particle = document.createElement('div');
+        particle.className = 'particle';
+        const angle = (Math.PI * 2 / 16) * i;
+        const velocity = 200 + Math.random() * 150;
+        const tx = Math.cos(angle) * velocity;
+        const ty = Math.sin(angle) * velocity;
+        particle.style.setProperty('--tx', `${tx}px`);
+        particle.style.setProperty('--ty', `${ty}px`);
+        explosion.appendChild(particle);
+    }
+
+    setTimeout(() => explosion.remove(), 1000);
+
+    // フラッシュオーバーレイ
+    const flash = document.createElement('div');
+    flash.className = 'flash-overlay flash-active';
+    document.body.appendChild(flash);
+    setTimeout(() => flash.remove(), 300);
+}
+
 // コンボ表示
 function showComboDisplay(text) {
     const display = document.createElement('div');
@@ -311,6 +347,13 @@ function showComboDisplay(text) {
     document.body.appendChild(display);
 
     setTimeout(() => display.remove(), 1000);
+
+    // 画面シェイク
+    const screen = document.getElementById('gameScreen');
+    screen.classList.remove('combo-shake');
+    void screen.offsetWidth; // reflow
+    screen.classList.add('combo-shake');
+    setTimeout(() => screen.classList.remove('combo-shake'), 400);
 
     // 背景フラッシュ
     const gameField = document.getElementById('gameField');
@@ -346,18 +389,33 @@ function playSound(type) {
             }
             break;
 
-        case 'highscore': // ジングル音
+        case 'explosion': // 爆発音（ドーン）
             {
-                const osc = audioContext.createOscillator();
+                const bufferSize = audioContext.sampleRate * 1.5;
+                const buffer = audioContext.createBuffer(1, bufferSize, audioContext.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = Math.random() * 2 - 1;
+                }
+                
+                const noise = audioContext.createBufferSource();
+                noise.buffer = buffer;
+                
+                const filter = audioContext.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(800, now);
+                filter.frequency.exponentialRampToValueAtTime(50, now + 1);
+                
                 const gain = audioContext.createGain();
-                osc.connect(gain);
+                gain.gain.setValueAtTime(volume * 1.0, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
+                
+                noise.connect(filter);
+                filter.connect(gain);
                 gain.connect(audioContext.destination);
-                osc.frequency.setValueAtTime(1000, now);
-                osc.frequency.setValueAtTime(1200, now + 0.05);
-                gain.gain.setValueAtTime(volume * 0.3, now);
-                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-                osc.start(now);
-                osc.stop(now + 0.2);
+                
+                noise.start(now);
+                noise.stop(now + 1.5);
             }
             break;
 
