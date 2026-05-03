@@ -21,33 +21,59 @@ const gameState = {
     }
 };
 
-// 難易度設定
+// 難易度設定（サイズはレスポンシブで動的計算）
 const difficultySettings = {
     easy: {
-        fieldWidth: 800,
-        fieldHeight: 600,
-        holeSize: 120,
+        gridCols: 3,
+        gridRows: 3,
+        gap: 40,
         moleVisibleTime: 2.0,
         minInterval: 2.0,
         maxInterval: 3.5
     },
     normal: {
-        fieldWidth: 1200,
-        fieldHeight: 800,
-        holeSize: 90,
+        gridCols: 4,
+        gridRows: 3,
+        gap: 30,
         moleVisibleTime: 1.2,
         minInterval: 1.0,
         maxInterval: 2.5
     },
     hard: {
-        fieldWidth: 1800,
-        fieldHeight: 900,
-        holeSize: 70,
+        gridCols: 5,
+        gridRows: 3,
+        gap: 20,
         moleVisibleTime: 0.7,
         minInterval: 0.5,
         maxInterval: 1.5
     }
 };
+
+// フィールドサイズを動的に計算
+function calculateFieldDimensions(difficulty) {
+    const header = document.querySelector('.game-header');
+    const headerHeight = header ? header.offsetHeight : 100;
+    const padding = 40;
+
+    const availableWidth = window.innerWidth - padding;
+    const availableHeight = window.innerHeight - headerHeight - padding;
+
+    const settings = difficultySettings[difficulty];
+    const cols = settings.gridCols;
+    const rows = settings.gridRows;
+    const gap = settings.gap;
+
+    // 穴のサイズを計算（幅と高さの小さい方を基準）
+    const maxHoleSizeByWidth = Math.floor((availableWidth - gap * (cols - 1)) / cols);
+    const maxHoleSizeByHeight = Math.floor((availableHeight - gap * (rows - 1)) / rows);
+    const holeSize = Math.min(maxHoleSizeByWidth, maxHoleSizeByHeight);
+
+    // フィールドサイズを計算
+    const fieldWidth = holeSize * cols + gap * (cols - 1);
+    const fieldHeight = holeSize * rows + gap * (rows - 1);
+
+    return { fieldWidth, fieldHeight, holeSize, gap, cols, rows };
+}
 
 // デバイス判定
 function checkMobileDevice() {
@@ -287,6 +313,24 @@ function showResultScreen() {
     showScreen('result');
 }
 
+// ウィンドウリサイズ時のフィールド再計算
+function handleWindowResize() {
+    if (gameState.currentScreen === 'game' && !gameState.isPaused) {
+        const dimensions = calculateFieldDimensions(gameState.difficulty);
+        const field = document.getElementById('gameField');
+        field.style.width = dimensions.fieldWidth + 'px';
+        field.style.height = dimensions.fieldHeight + 'px';
+        field.style.gap = dimensions.gap + 'px';
+        field.style.gridTemplateColumns = `repeat(${dimensions.cols}, 1fr)`;
+
+        // 穴のサイズを更新
+        document.querySelectorAll('.hole').forEach(hole => {
+            hole.style.width = dimensions.holeSize + 'px';
+            hole.style.height = dimensions.holeSize + 'px';
+        });
+    }
+}
+
 // 初期化処理
 window.addEventListener('DOMContentLoaded', () => {
     // モバイルデバイス判定
@@ -311,3 +355,6 @@ window.addEventListener('DOMContentLoaded', () => {
 
     updateSoundIcon();
 });
+
+// ウィンドウリサイズイベント
+window.addEventListener('resize', handleWindowResize);

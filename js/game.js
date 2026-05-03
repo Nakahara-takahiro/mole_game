@@ -15,19 +15,25 @@ const gameLogic = {
 // ゲームフィールド初期化
 function initializeGameField(difficulty) {
     const field = document.getElementById('gameField');
+    const dimensions = calculateFieldDimensions(difficulty);
     const settings = difficultySettings[difficulty];
 
     // フィールドサイズ設定
-    field.style.width = settings.fieldWidth + 'px';
-    field.style.height = settings.fieldHeight + 'px';
+    field.style.width = dimensions.fieldWidth + 'px';
+    field.style.height = dimensions.fieldHeight + 'px';
+    field.style.gap = dimensions.gap + 'px';
+    field.style.gridTemplateColumns = `repeat(${dimensions.cols}, 1fr)`;
     field.innerHTML = '';
 
-    // 9個の穴を作成
-    for (let i = 0; i < 9; i++) {
+    // 穴の数を難易度に応じて決定
+    const holeCount = dimensions.cols * dimensions.rows;
+
+    // 穴を作成
+    for (let i = 0; i < holeCount; i++) {
         const hole = document.createElement('div');
         hole.className = 'hole';
-        hole.style.width = settings.holeSize + 'px';
-        hole.style.height = settings.holeSize + 'px';
+        hole.style.width = dimensions.holeSize + 'px';
+        hole.style.height = dimensions.holeSize + 'px';
         hole.id = `hole-${i}`;
         field.appendChild(hole);
     }
