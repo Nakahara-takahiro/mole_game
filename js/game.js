@@ -1,10 +1,8 @@
 // ゲーム状態
 const gameLogic = {
-    currentMole: null,
-    currentHole: null,
+    activeMoles: [], // { mole, hole, visibleTimeout }
     moleSpawningTimeout: null,
     gameTimerInterval: null,
-    moleVisibleTimeout: null,
     mouseButtonsPressed: {
         left: false,
         right: false
@@ -42,6 +40,7 @@ function initializeGameField(difficulty) {
 // ゲームロジック初期化
 function initializeGameLogic() {
     gameLogic.gameActive = true;
+    gameLogic.activeMoles = [];
     document.addEventListener('mousedown', handleMouseDown);
     document.addEventListener('mouseup', handleMouseUp);
     document.addEventListener('contextmenu', preventContextMenu);
@@ -54,13 +53,29 @@ function handleMouseDown(event) {
     if (event.button === 0) gameLogic.mouseButtonsPressed.left = true;
     if (event.button === 2) gameLogic.mouseButtonsPressed.right = true;
 
-    // モグラクリック判定
-    if (gameLogic.currentMole && gameLogic.currentHole) {
-        const rect = gameLogic.currentMole.getBoundingClientRect();
+    // クリック位置に一致するモグラを探す
+    let hitMole = false;
+    for (const entry of gameLogic.activeMoles) {
+        const rect = entry.mole.getBoundingClientRect();
         if (event.clientX >= rect.left && event.clientX <= rect.right &&
             event.clientY >= rect.top && event.clientY <= rect.bottom) {
-            handleMoleClick(event);
+            handleMoleClick(event, entry);
+            hitMole = true;
+            break;
         }
+    }
+
+    // 空振りペナルティ
+    if (!hitMole) {
+        gameState.stats.totalClicks++;
+        if (event.button === 0) gameState.stats.leftClicks++;
+        if (event.button === 2) gameState.stats.rightClicks++;
+        gameState.stats.currentCombo = 0;
+        const points = -5;
+        gameState.score = Math.max(0, gameState.score + points);
+        document.getElementById('currentScore').textContent = gameState.score;
+        showScorePopup(event.clientX, event.clientY, points);
+        playSound('penalty');
     }
 }
 
@@ -75,20 +90,17 @@ function preventContextMenu(event) {
     }
 }
 
-// モグラの出現
-function spawnMole() {
+// モグラを1匹出現させる（穴はランダム選択、既存モグラがいない穴から選ぶ）
+function spawnOneMole() {
     if (gameState.isPaused || gameState.currentScreen !== 'game' || !gameLogic.gameActive) return;
 
-    const holes = document.querySelectorAll('.hole');
-    const randomIndex = Math.floor(Math.random() * holes.length);
-    const hole = holes[randomIndex];
+    const holes = Array.from(document.querySelectorAll('.hole'));
+    const occupiedHoles = new Set(gameLogic.activeMoles.map(e => e.hole));
+    const freeHoles = holes.filter(h => !occupiedHoles.has(h));
+    if (freeHoles.length === 0) return;
 
-    // 既に出現しているモグラを削除
-    if (gameLogic.currentMole) {
-        removeMole();
-    }
+    const hole = freeHoles[Math.floor(Math.random() * freeHoles.length)];
 
-    // モグラを作成
     const mole = document.createElement('div');
     mole.className = 'mole appearing';
 
@@ -105,23 +117,22 @@ function spawnMole() {
     mole.appendChild(mouth);
 
     hole.appendChild(mole);
-    gameLogic.currentMole = mole;
-    gameLogic.currentHole = hole;
 
-    // モグラが一定時間見えたら自動的に消滅
     const settings = difficultySettings[gameState.difficulty];
-    gameLogic.moleVisibleTimeout = setTimeout(() => {
-        if (gameLogic.currentMole === mole) {
-            removeMole();
-        }
+    const entry = { mole, hole, visibleTimeout: null };
+
+    entry.visibleTimeout = setTimeout(() => {
+        removeMoleEntry(entry);
     }, settings.moleVisibleTime * 1000);
+
+    gameLogic.activeMoles.push(entry);
 }
 
 // モグラをクリック
-function handleMoleClick(event) {
+function handleMoleClick(event, entry) {
     event.preventDefault();
 
-    if (gameState.isPaused || !gameLogic.currentMole || !gameLogic.gameActive) return;
+    if (gameState.isPaused || !gameLogic.gameActive) return;
 
     // 同時押し判定
     const isLeftClick = event.button === 0;
@@ -129,11 +140,10 @@ function handleMoleClick(event) {
 
     if ((isLeftClick && gameLogic.mouseButtonsPressed.right) ||
         (isRightClick && gameLogic.mouseButtonsPressed.left)) {
-        return; // 同時押し時は無効
+        return;
     }
 
-    const mole = gameLogic.currentMole;
-    const moleType = mole.dataset.type;
+    const moleType = entry.mole.dataset.type;
     let points = 0;
     let isCorrect = false;
 
@@ -146,7 +156,7 @@ function handleMoleClick(event) {
             isCorrect = true;
             gameState.stats.leftCorrect++;
         } else {
-            points = -5;
+            points = -10;
             gameState.stats.currentCombo = 0;
         }
     } else if (isRightClick) {
@@ -192,33 +202,33 @@ function handleMoleClick(event) {
     document.getElementById('currentScore').textContent = gameState.score;
     showScorePopup(event.clientX, event.clientY, points);
 
-    removeMole();
+    removeMoleEntry(entry);
 }
 
-// モグラを削除
-function removeMole() {
-    if (gameLogic.currentMole) {
-        clearTimeout(gameLogic.moleVisibleTimeout);
-        gameLogic.currentMole.classList.remove('appearing');
-        gameLogic.currentMole.classList.add('disappearing');
+// 特定のモグラエントリを削除
+function removeMoleEntry(entry) {
+    clearTimeout(entry.visibleTimeout);
+    entry.mole.classList.remove('appearing');
+    entry.mole.classList.add('disappearing');
 
-        setTimeout(() => {
-            if (gameLogic.currentMole && gameLogic.currentMole.parentElement) {
-                gameLogic.currentMole.remove();
-            }
-            gameLogic.currentMole = null;
-        }, 300);
-    }
+    setTimeout(() => {
+        if (entry.mole.parentElement) {
+            entry.mole.remove();
+        }
+    }, 300);
+
+    const idx = gameLogic.activeMoles.indexOf(entry);
+    if (idx !== -1) gameLogic.activeMoles.splice(idx, 1);
 }
 
 // すべてのモグラを非表示
 function hideAllMoles() {
-    document.querySelectorAll('.mole').forEach(mole => {
-        mole.remove();
-    });
-    gameLogic.currentMole = null;
-    gameLogic.currentHole = null;
-    clearTimeout(gameLogic.moleVisibleTimeout);
+    for (const entry of gameLogic.activeMoles) {
+        clearTimeout(entry.visibleTimeout);
+        if (entry.mole.parentElement) entry.mole.remove();
+    }
+    gameLogic.activeMoles = [];
+    document.querySelectorAll('.mole').forEach(mole => mole.remove());
 }
 
 // ゲーム終了時のクリーンアップ
@@ -234,17 +244,25 @@ function cleanupGameLogic() {
 function startMoleSpawning() {
     if (gameState.isPaused || gameState.currentScreen !== 'game') return;
 
+    const elapsed = 30 - gameState.timeLeft;
+    let spawnCount = 1;
+    if (elapsed >= 25) {
+        spawnCount = 3;
+    } else if (elapsed >= 15) {
+        spawnCount = 2;
+    }
+
+    for (let i = 0; i < spawnCount; i++) {
+        spawnOneMole();
+    }
+
     const settings = difficultySettings[gameState.difficulty];
     const interval = Math.random() * (settings.maxInterval - settings.minInterval) + settings.minInterval;
-
-    spawnMole();
-
     gameLogic.moleSpawningTimeout = setTimeout(startMoleSpawning, interval * 1000);
 }
 
 function stopMoleSpawning() {
     clearTimeout(gameLogic.moleSpawningTimeout);
-    clearTimeout(gameLogic.moleVisibleTimeout);
 }
 
 // ゲームタイマー

@@ -27,7 +27,7 @@ const difficultySettings = {
         gridCols: 3,
         gridRows: 3,
         gap: 40,
-        moleVisibleTime: 2.0,
+        moleVisibleTime: 4.0,
         minInterval: 2.0,
         maxInterval: 3.5
     },
@@ -35,7 +35,7 @@ const difficultySettings = {
         gridCols: 4,
         gridRows: 3,
         gap: 30,
-        moleVisibleTime: 1.2,
+        moleVisibleTime: 2.4,
         minInterval: 1.0,
         maxInterval: 2.5
     },
@@ -43,7 +43,7 @@ const difficultySettings = {
         gridCols: 5,
         gridRows: 3,
         gap: 20,
-        moleVisibleTime: 0.7,
+        moleVisibleTime: 1.4,
         minInterval: 0.5,
         maxInterval: 1.5
     }
@@ -284,8 +284,9 @@ function updateHighScore() {
 
 function showResultScreen() {
     const stats = gameState.stats;
+    const correctClicks = stats.leftCorrect + stats.rightCorrect;
     const accuracy = stats.totalClicks > 0
-        ? Math.round((stats.correctClicks / stats.totalClicks) * 100)
+        ? Math.round((correctClicks / stats.totalClicks) * 100)
         : 0;
     const leftRate = stats.leftClicks > 0
         ? Math.round((stats.leftCorrect / stats.leftClicks) * 100)
@@ -304,7 +305,7 @@ function showResultScreen() {
         newRecordBadge.classList.add('hidden');
     }
 
-    document.getElementById('correctCount').textContent = `${stats.correctClicks} / ${stats.totalClicks}`;
+    document.getElementById('correctCount').textContent = `${correctClicks} / ${stats.totalClicks}`;
     document.getElementById('accuracy').textContent = `${accuracy}%`;
     document.getElementById('leftClickRate').textContent = `${leftRate}%`;
     document.getElementById('rightClickRate').textContent = `${rightRate}%`;
